@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Leave Management | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+  }
+  .emp-avatar-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .table-modern th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6c757d;
+    font-weight: 600;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .table-modern td {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .date-cell {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<div class="container py-4">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Leave Management</h1>
+      <p class="text-muted mb-0">Apply, track, and review employee leave requests.</p>
+    </div>
+    <div>
+      <a class="btn btn-primary rounded-3 fw-medium px-3" href="{% url 'leave_create' %}">
+        + Apply for Leave
+      </a>
+    </div>
+  </div>
+
+  <!-- Status Filter Card -->
+  <form method="get" class="card card-modern p-3 mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm-auto">
+        <label for="statusFilter" class="col-form-label fw-medium text-muted small pe-2">
+          Filter by Status:
+        </label>
+      </div>
+      <div class="col-12 col-sm-auto" style="min-width: 220px;">
+        <select id="statusFilter" class="form-select rounded-3" name="status">
+          <option value="">All Statuses</option>
+          {% if status_choices %}
+            {% for value, label in status_choices %}
+              <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          {% else %}
+            <option value="PENDING" {% if selected_status == "PENDING" %}selected{% endif %}>Pending</option>
+            <option value="APPROVED" {% if selected_status == "APPROVED" %}selected{% endif %}>Approved</option>
+            <option value="REJECTED" {% if selected_status == "REJECTED" %}selected{% endif %}>Rejected</option>
+          {% endif %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-auto d-flex gap-2">
+        <button type="submit" class="btn btn-dark rounded-3 px-4 fw-medium">
+          Filter
+        </button>
+        {% if selected_status %}
+          <a href="{% url 'leave_list' %}" class="btn btn-outline-secondary rounded-3 px-3">
+            Clear
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Leave Requests Table Card -->
+  <div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-modern table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Employee</th>
+            <th>Leave Type</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th class="text-end pe-4">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for leave in leaves %}
+          <tr>
+            <!-- Avatar + Employee Name -->
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <div class="emp-avatar-sm rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+                  {{ leave.employee.name|slice:":1"|upper }}
+                </div>
+                <div>
+                  <a href="{% url 'employee_profile' leave.employee.pk %}" class="fw-semibold text-dark text-decoration-none d-block">
+                    {{ leave.employee.name }}
+                  </a>
+                  {% if leave.employee.department %}
+                    <span class="text-muted small">{{ leave.employee.department }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+
+            <!-- Leave Type -->
+            <td>
+              <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-medium">
+                {{ leave.get_leave_type_display }}
+              </span>
+            </td>
+
+            <!-- Dates -->
+            <td class="text-muted date-cell text-nowrap">{{ leave.start_date }}</td>
+            <td class="text-muted date-cell text-nowrap">{{ leave.end_date }}</td>
+
+            <!-- Reason -->
+            <td class="text-muted small" style="max-width: 220px;">
+              {% if leave.reason %}
+                <span class="d-inline-block text-truncate w-100" title="{{ leave.reason }}">
+                  {{ leave.reason|truncatechars:50 }}
+                </span>
+              {% else %}
+                <span>—</span>
+              {% endif %}
+            </td>
+
+            <!-- Status Pill -->
+            <td>
+              <span class="badge rounded-pill fw-medium
+                {% if leave.status == 'APPROVED' %}bg-success-subtle text-success-emphasis
+                {% elif leave.status == 'REJECTED' %}bg-danger-subtle text-danger-emphasis
+                {% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                {{ leave.get_status_display }}
+              </span>
+            </td>
+
+            <!-- Review Actions -->
+            <td class="text-end pe-4 text-nowrap">
+              {% if leave.status == 'PENDING' %}
+                <div class="d-inline-flex gap-1">
+                  <form method="post" action="{% url 'leave_review' leave.pk 'approve' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-success rounded-3 px-2 fw-medium">
+                      Approve
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'leave_review' leave.pk 'reject' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-2 fw-medium">
+                      Reject
+                    </button>
+                  </form>
+                </div>
+              {% else %}
+                <span class="text-muted small">Reviewed</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5">
+              <div class="text-muted mb-2">
+                {% if selected_status %}
+                  No leave requests found with the selected status.
+                {% else %}
+                  No leave requests submitted yet.
+                {% endif %}
+              </div>
+              {% if selected_status %}
+                <a href="{% url 'leave_list' %}" class="btn btn-sm btn-outline-secondary rounded-3">
+                  Show All Requests
+                </a>
+              {% else %}
+                <a href="{% url 'leave_create' %}" class="btn btn-sm btn-primary rounded-3">
+                  + Apply for Leave
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

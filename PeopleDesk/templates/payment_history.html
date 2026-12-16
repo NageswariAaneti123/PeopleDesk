@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Payment History | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .card-modern {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+  }
+  .table-modern th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 600;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .table-modern td {
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+  }
+  .txn-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  .num-cell {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Payment History</h1>
+    <p class="text-muted mb-0">Track all processed payroll and demo payment transactions.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary rounded-3 fw-medium" href="{% url 'payment_reports' %}">
+      <i class="bi bi-file-earmark-bar-graph me-1"></i> Reports
+    </a>
+    <a class="btn btn-primary rounded-3 fw-medium px-3" href="{% url 'payments' %}">
+      <i class="bi bi-plus-lg me-1"></i> New Demo Payment
+    </a>
+  </div>
+</div>
+
+<!-- Payment History Table Card -->
+<div class="card card-modern overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-modern table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Transaction ID</th>
+          <th>Amount</th>
+          <th>Method</th>
+          <th>Status</th>
+          <th class="pe-4">Date &amp; Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <!-- Transaction ID -->
+          <td class="ps-4 text-nowrap">
+            <span class="txn-badge fw-semibold">{{ payment.transaction_id }}</span>
+          </td>
+
+          <!-- Amount -->
+          <td class="fw-bold text-dark num-cell text-nowrap">
+            &#8377;{{ payment.amount|floatformat:2 }}
+          </td>
+
+          <!-- Payment Method -->
+          <td>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-medium px-3 py-1">
+              {% with method=payment.payment_method|lower %}
+                {% if 'upi' in method %}
+                  <i class="bi bi-qr-code-scan me-1"></i>
+                {% elif 'bank' in method or 'net' in method or 'transfer' in method %}
+                  <i class="bi bi-bank me-1"></i>
+                {% else %}
+                  <i class="bi bi-credit-card me-1"></i>
+                {% endif %}
+              {% endwith %}
+              {{ payment.payment_method }}
+            </span>
+          </td>
+
+          <!-- Status Pill -->
+          <td>
+            {% if payment.status == "SUCCESS" %}
+              <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium px-3 py-1">
+                <i class="bi bi-check-circle-fill me-1"></i> Successful
+              </span>
+            {% else %}
+              <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-medium px-3 py-1">
+                <i class="bi bi-x-circle-fill me-1"></i> Failed
+              </span>
+            {% endif %}
+          </td>
+
+          <!-- Date & Time -->
+          <td class="pe-4 text-muted num-cell text-nowrap">
+            {{ payment.created_at|date:"d-m-Y H:i" }}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="text-center py-5">
+            <div class="text-muted mb-2">
+              <i class="bi bi-receipt fs-3 d-block mb-2 text-secondary"></i>
+              No payment records yet.
+            </div>
+            <a href="{% url 'payments' %}" class="btn btn-sm btn-primary rounded-3 px-3">
+              + Create First Demo Payment
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

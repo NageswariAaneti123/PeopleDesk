@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Attendance | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+  }
+  .emp-avatar-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .table-modern th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6c757d;
+    font-weight: 600;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .table-modern td {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .time-cell {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<div class="container py-4">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Attendance</h1>
+      <p class="text-muted mb-0">Daily employee attendance records and check-in logs.</p>
+    </div>
+    <div>
+      <a class="btn btn-primary rounded-3 fw-medium px-3" href="{% url 'attendance_create' %}">
+        + Mark Attendance
+      </a>
+    </div>
+  </div>
+
+  <!-- Date Filter Card -->
+  <form method="get" class="card card-modern p-3 mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-sm-auto">
+        <label for="filterDate" class="col-form-label fw-medium text-muted small pe-2">
+          Filter by Date:
+        </label>
+      </div>
+      <div class="col-12 col-sm-auto">
+        <input
+          id="filterDate"
+          class="form-control rounded-3"
+          type="date"
+          name="date"
+          value="{{ selected_date }}"
+        >
+      </div>
+      <div class="col-12 col-sm-auto d-flex gap-2">
+        <button type="submit" class="btn btn-dark rounded-3 px-4 fw-medium">
+          Filter
+        </button>
+        {% if selected_date %}
+          <a class="btn btn-outline-secondary rounded-3 px-3" href="{% url 'attendance_list' %}">
+            Clear
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Attendance Table Card -->
+  <div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-modern table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Employee</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Check In</th>
+            <th>Check Out</th>
+            <th class="pe-4">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in records %}
+          <tr>
+            <!-- Avatar + Employee Name -->
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <div class="emp-avatar-sm rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+                  {{ item.employee.name|slice:":1"|upper }}
+                </div>
+                <div>
+                  <a href="{% url 'employee_profile' item.employee.pk %}" class="fw-semibold text-dark text-decoration-none d-block">
+                    {{ item.employee.name }}
+                  </a>
+                  {% if item.employee.department %}
+                    <span class="text-muted small">{{ item.employee.department }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+
+            <!-- Date -->
+            <td class="fw-medium text-nowrap">{{ item.date }}</td>
+
+            <!-- Status Pill -->
+            <td>
+              {% with status=item.get_status_display|lower %}
+                <span class="badge rounded-pill fw-medium
+                  {% if 'present' in status %}bg-success-subtle text-success-emphasis
+                  {% elif 'absent' in status %}bg-danger-subtle text-danger-emphasis
+                  {% elif 'late' in status or 'half' in status %}bg-warning-subtle text-warning-emphasis
+                  {% elif 'leave' in status %}bg-info-subtle text-info-emphasis
+                  {% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">
+                  {{ item.get_status_display }}
+                </span>
+              {% endwith %}
+            </td>
+
+            <!-- Check In / Out -->
+            <td class="text-muted time-cell text-nowrap">{{ item.check_in|default:"—" }}</td>
+            <td class="text-muted time-cell text-nowrap">{{ item.check_out|default:"—" }}</td>
+
+            <!-- Remarks -->
+            <td class="pe-4 text-muted small" style="max-width: 240px;">
+              {% if item.remarks %}
+                <span class="d-inline-block text-truncate w-100" title="{{ item.remarks }}">
+                  {{ item.remarks }}
+                </span>
+              {% else %}
+                <span>—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-5">
+              <div class="text-muted mb-2">
+                {% if selected_date %}
+                  No attendance records found for {{ selected_date }}.
+                {% else %}
+                  No attendance records logged yet.
+                {% endif %}
+              </div>
+              {% if selected_date %}
+                <a href="{% url 'attendance_list' %}" class="btn btn-sm btn-outline-secondary rounded-3">
+                  Show All Records
+                </a>
+              {% else %}
+                <a href="{% url 'attendance_create' %}" class="btn btn-sm btn-primary rounded-3">
+                  + Mark First Attendance
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

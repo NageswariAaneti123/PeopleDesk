@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Employees | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+  }
+  .emp-avatar-sm {
+    width: 38px;
+    height: 38px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .table-modern th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6c757d;
+    font-weight: 600;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .table-modern td {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .salary-cell {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<div class="container py-4">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Employees</h1>
+      <p class="text-muted mb-0">Create, search, and manage your PeopleDesk directory.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'employee_export_csv' %}" class="btn btn-outline-secondary rounded-3 fw-medium">
+        Export CSV
+      </a>
+      <a href="{% url 'employee_create' %}" class="btn btn-primary rounded-3 fw-medium px-3">
+        + Add Employee
+      </a>
+    </div>
+  </div>
+
+  <!-- Search & Filter Card -->
+  <form method="get" class="card card-modern p-3 mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input
+          class="form-control rounded-3"
+          name="search"
+          value="{{ search }}"
+          placeholder="Search by employee name or email..."
+        >
+      </div>
+      <div class="col-md-4">
+        <select class="form-select rounded-3" name="department">
+          <option value="">All Departments</option>
+          {% for item in departments %}
+            <option value="{{ item }}" {% if selected_department == item %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-dark rounded-3 flex-grow-1 fw-medium">
+          Filter
+        </button>
+        {% if search or selected_department %}
+          <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary rounded-3" title="Clear filters">
+            Reset
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Directory Table Card -->
+  <div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-modern table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Employee</th>
+            <th>Phone</th>
+            <th>Department & Role</th>
+            <th>Salary</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for employee in employees %}
+          <tr>
+            <!-- Avatar + Name + Email -->
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <div class="emp-avatar-sm rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+                  {{ employee.name|slice:":1"|upper }}
+                </div>
+                <div>
+                  <a href="{% url 'employee_profile' employee.pk %}" class="fw-semibold text-dark text-decoration-none d-block">
+                    {{ employee.name }}
+                  </a>
+                  <span class="text-muted small">{{ employee.email }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Phone -->
+            <td class="text-muted">{{ employee.phone }}</td>
+
+            <!-- Department Pill + Designation -->
+            <td>
+              <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-medium mb-1">
+                {{ employee.department }}
+              </span>
+              <div class="small text-muted">{{ employee.designation }}</div>
+            </td>
+
+            <!-- Salary -->
+            <td class="fw-semibold salary-cell">₹{{ employee.salary }}</td>
+
+            <!-- Action Buttons -->
+            <td class="text-end pe-4 text-nowrap">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Employee actions">
+                <a class="btn btn-outline-secondary" href="{% url 'employee_profile' employee.pk %}">
+                  Profile
+                </a>
+                <a class="btn btn-outline-primary" href="{% url 'employee_update' employee.pk %}">
+                  Edit
+                </a>
+                <a class="btn btn-outline-danger" href="{% url 'employee_delete' employee.pk %}">
+                  Delete
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-5">
+              <div class="text-muted mb-2">No employees found matching your criteria.</div>
+              {% if search or selected_department %}
+                <a href="?" class="btn btn-sm btn-outline-secondary rounded-3">Clear Search & Filters</a>
+              {% else %}
+                <a href="{% url 'employee_create' %}" class="btn btn-sm btn-primary rounded-3">+ Add Your First Employee</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

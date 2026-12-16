@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}Reports | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .card-modern {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+  }
+  .table-modern th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 600;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding-top: 0.8rem;
+    padding-bottom: 0.8rem;
+  }
+  .table-modern td {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Employee Reports</h1>
+    <p class="text-muted mb-0">Workforce distribution and headcount analytics across departments.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <a class="btn btn-outline-secondary rounded-3 fw-medium" href="{% url 'employee_list' %}">
+      <i class="bi bi-people me-1"></i> Employees
+    </a>
+    <a class="btn btn-outline-primary rounded-3 fw-medium" href="{% url 'employee_export_csv' %}">
+      <i class="bi bi-download me-1"></i> Export CSV
+    </a>
+    <button type="button" class="btn btn-dark rounded-3 fw-medium px-3" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print
+    </button>
+  </div>
+</div>
+
+<!-- Main Chart Card -->
+<div class="card card-modern mb-4">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h5 class="fw-bold mb-0">Employees by Department</h5>
+        <span class="text-muted small">Headcount comparison across active departments</span>
+      </div>
+
+      <div class="btn-group btn-group-sm no-print" role="group" aria-label="Chart type switcher">
+        <button type="button" class="btn btn-primary active" id="btnBarChart">
+          <i class="bi bi-bar-chart-fill me-1"></i> Bar
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="btnDoughnutChart">
+          <i class="bi bi-pie-chart-fill me-1"></i> Doughnut
+        </button>
+      </div>
+    </div>
+
+    <div class="position-relative mx-auto" style="max-height: 380px;">
+      <canvas id="reportChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Department Breakdown Summary Card -->
+<div class="card card-modern overflow-hidden">
+  <div class="card-body p-0">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+      <div>
+        <h5 class="fw-bold mb-0">Department Breakdown</h5>
+        <span class="text-muted small">Headcount and workforce share by department</span>
+      </div>
+      <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-semibold px-3 py-2" id="totalHeadcountBadge">
+        0 Total
+      </span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-modern table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Department</th>
+            <th>Employees</th>
+            <th style="min-width: 180px;">Share</th>
+            <th class="text-end pe-4">% of Total</th>
+          </tr>
+        </thead>
+        <tbody id="departmentBreakdownBody">
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">No department data available.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ department_labels|json_script:"report-labels" }}
+{{ department_counts|json_script:"report-counts" }}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const labels = JSON.parse(document.getElementById("report-labels").textContent) || [];
+    const counts = (JSON.parse(document.getElementById("report-counts").textContent) || []).map(Number);
+
+    const total = counts.reduce(function (acc, val) { return acc + (isNaN(val) ? 0 : val); }, 0);
+    const totalBadge = document.getElementById("totalHeadcountBadge");
+    if (totalBadge) {
+      totalBadge.textContent = total + (total === 1 ? " Employee" : " Employees");
+    }
+
+    // Populate Department Breakdown Table
+    const tbody = document.getElementById("departmentBreakdownBody");
+    if (tbody && labels.length > 0) {
+      tbody.innerHTML = "";
+      labels.forEach(function (label, idx) {
+        const count = counts[idx] || 0;
+        const pct = total > 0 ? ((count / total) * 100).toFixed(1) : "0.0";
+        const pctClean = pct.replace(/\.0$/, "");
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="ps-4 fw-semibold text-dark">${escapeHtml(label)}</td>
+          <td class="fw-medium">${count}</td>
+          <td>
+            <div class="progress rounded-pill" style="height: 8px;">
+              <div class="progress-bar bg-primary" style="width: ${pct}%;"></div>
+            </div>
+          </td>
+          <td class="text-end pe-4 text-muted fw-medium">${pctClean}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Render Chart.js instance with live Bar / Doughnut toggle
+    const canvas = document.getElementById("reportChart");
+    let chartInstance = null;
+
+    const palette = [
+      "#2563eb",
+      "#0ea5e9",
+      "#10b981",
+      "#f59e0b",
+      "#8b5cf6",
+      "#ec4899",
+      "#64748b"
+    ];
+
+    function buildConfig(chartType) {
+      const isBar = chartType === "bar";
+      return {
+        type: chartType,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Employees",
+            data: counts,
+            backgroundColor: isBar ? "#2563eb" : palette,
+            hoverBackgroundColor: isBar ? "#1d4ed8" : palette,
+            borderRadius: isBar ? 6 : 0,
+            borderWidth: isBar ? 0 : 2,
+            borderColor: "#ffffff",
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: isBar ? undefined : "60%",
+          plugins: {
+            legend: {
+              display: !isBar,
+              position: "bottom",
+              labels: {
+                padding: 16,
+                usePointStyle: true,
+                pointStyle: "circle"
+              }
+            }
+          },
+          scales: isBar ? {
+            x: {
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+              grid: { color: "rgba(15, 23, 42, 0.06)" }
+            }
+          } : {}
+        }
+      };
+    }
+
+    function renderChart(type) {
+      if (!canvas) return;
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+      chartInstance = new Chart(canvas, buildConfig(type));
+    }
+
+    renderChart("bar");
+
+    const btnBar = document.getElementById("btnBarChart");
+    const btnDoughnut = document.getElementById("btnDoughnutChart");
+
+    if (btnBar && btnDoughnut) {
+      btnBar.addEventListener("click", function () {
+        btnBar.classList.remove("btn-outline-primary");
+        btnBar.classList.add("btn-primary", "active");
+        btnDoughnut.classList.remove("btn-primary", "active");
+        btnDoughnut.classList.add("btn-outline-primary");
+        renderChart("bar");
+      });
+
+      btnDoughnut.addEventListener("click", function () {
+        btnDoughnut.classList.remove("btn-outline-primary");
+        btnDoughnut.classList.add("btn-primary", "active");
+        btnBar.classList.remove("btn-primary", "active");
+        btnBar.classList.add("btn-outline-primary");
+        renderChart("doughnut");
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  });
+</script>
+{% endblock %}

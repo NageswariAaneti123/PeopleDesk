@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Login | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .auth-container {
+    max-width: 440px;
+  }
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  }
+  .brand-mark {
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .form-label-modern {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #343a40;
+    margin-bottom: 0.35rem;
+  }
+</style>
+
+<div class="container py-5 auth-container">
+  <div class="card card-modern overflow-hidden">
+    <div class="card-body p-4 p-md-5">
+      <!-- Brand Header -->
+      <div class="text-center mb-4">
+        <div class="brand-mark rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3">
+          PD
+        </div>
+        <h1 class="h4 fw-bold mb-1">Welcome back</h1>
+        <p class="text-muted small mb-0">Sign in to your PeopleDesk account.</p>
+      </div>
+
+      <form method="post" novalidate id="loginForm">
+        {% csrf_token %}
+
+        <!-- Non-Field Errors (e.g., Invalid username/password) -->
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rounded-3 border-0 bg-danger-subtle text-danger-emphasis small mb-4">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Username -->
+        <div class="mb-3" data-field-wrapper data-has-error="{% if form.username.errors %}true{% else %}false{% endif %}">
+          <label class="form-label form-label-modern" for="{{ form.username.id_for_label }}">
+            Username
+          </label>
+          {{ form.username }}
+          {% for error in form.username.errors %}
+            <div class="text-danger small fw-medium mt-1">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Password with Toggle -->
+        <div class="mb-4" data-field-wrapper data-has-error="{% if form.password.errors %}true{% else %}false{% endif %}">
+          <label class="form-label form-label-modern" for="{{ form.password.id_for_label }}">
+            Password
+          </label>
+          <div class="input-group">
+            {{ form.password }}
+            <button
+              type="button"
+              class="btn btn-outline-secondary rounded-end-3 px-3 small"
+              id="togglePassword"
+              aria-label="Toggle password visibility"
+            >
+              Show
+            </button>
+          </div>
+          {% for error in form.password.errors %}
+            <div class="text-danger small fw-medium mt-1">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-medium">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Footer Link -->
+      <div class="border-top mt-4 pt-3 text-center">
+        <p class="text-muted small mb-0">
+          Don't have an account?
+          <a href="{% url 'register' %}" class="fw-semibold text-decoration-none">Create an account</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Apply Bootstrap form-control & validation states
+    document.querySelectorAll("#loginForm [data-field-wrapper]").forEach(function (wrapper) {
+      const hasError = wrapper.getAttribute("data-has-error") === "true";
+      wrapper.querySelectorAll("input").forEach(function (input) {
+        input.classList.add("form-control");
+        if (!input.closest(".input-group")) {
+          input.classList.add("rounded-3");
+        } else {
+          input.classList.add("rounded-start-3");
+        }
+        if (hasError) {
+          input.classList.add("is-invalid");
+        }
+      });
+    });
+
+    // Show / Hide password toggle
+    const toggleBtn = document.getElementById("togglePassword");
+    const passwordInput = document.querySelector("#loginForm input[type='password']");
+    if (toggleBtn && passwordInput) {
+      toggleBtn.addEventListener("click", function () {
+        const isPassword = passwordInput.getAttribute("type") === "password";
+        passwordInput.setAttribute("type", isPassword ? "text" : "password");
+        toggleBtn.textContent = isPassword ? "Hide" : "Show";
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ employee.name }} | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .confirm-container {
+    max-width: 520px;
+  }
+  .card-danger-modern {
+    border: 1px solid rgba(220, 53, 69, 0.2);
+    border-top: 4px solid #dc3545;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  }
+  .warning-icon-badge {
+    width: 48px;
+    height: 48px;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+  .emp-avatar-sm {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+</style>
+
+<div class="container py-5 confirm-container">
+  <!-- Back Link -->
+  <div class="mb-3">
+    <a href="{% url 'employee_list' %}" class="text-decoration-none text-muted small fw-medium">
+      &larr; Back to Employees Directory
+    </a>
+  </div>
+
+  <!-- Confirmation Card -->
+  <div class="card card-danger-modern overflow-hidden">
+    <div class="card-body p-4 p-md-5">
+      <!-- Warning Header -->
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="warning-icon-badge rounded-circle bg-danger-subtle text-danger-emphasis d-flex align-items-center justify-content-center flex-shrink-0">
+          !
+        </div>
+        <div>
+          <h1 class="h4 fw-bold mb-0">Delete Employee</h1>
+          <span class="text-danger small fw-medium">Permanent action &middot; Cannot be undone</span>
+        </div>
+      </div>
+
+      <p class="text-muted mb-4">
+        Are you sure you want to permanently remove this employee record from PeopleDesk? All associated profile data will be deleted.
+      </p>
+
+      <!-- Employee Target Summary Box -->
+      <div class="bg-light border rounded-3 p-3 mb-4 d-flex align-items-center gap-3">
+        <div class="emp-avatar-sm rounded-circle bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center flex-shrink-0">
+          {{ employee.name|slice:":1"|upper }}
+        </div>
+        <div class="overflow-hidden">
+          <div class="fw-bold text-dark text-truncate">{{ employee.name }}</div>
+          {% if employee.designation or employee.department %}
+            <div class="small text-muted text-truncate">
+              {{ employee.designation }}{% if employee.designation and employee.department %} &middot; {% endif %}{{ employee.department }}
+            </div>
+          {% elif employee.email %}
+            <div class="small text-muted text-truncate">{{ employee.email }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <form method="post" class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2">
+        {% csrf_token %}
+        <a class="btn btn-outline-secondary rounded-3 px-4 fw-medium" href="{% url 'employee_list' %}">
+          Cancel
+        </a>
+        <button type="submit" class="btn btn-danger rounded-3 px-4 fw-medium">
+          Yes, Delete Employee
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

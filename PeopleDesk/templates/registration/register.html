@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Register | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .auth-container {
+    max-width: 480px;
+  }
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  }
+  .brand-mark {
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .form-label-modern {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #343a40;
+    margin-bottom: 0.35rem;
+  }
+  .help-text-modern ul {
+    padding-left: 1.1rem;
+    margin-bottom: 0;
+    margin-top: 0.35rem;
+  }
+  .help-text-modern li {
+    margin-bottom: 0.15rem;
+  }
+</style>
+
+<div class="container py-5 auth-container">
+  <div class="card card-modern overflow-hidden">
+    <div class="card-body p-4 p-md-5">
+      <!-- Brand Header -->
+      <div class="text-center mb-4">
+        <div class="brand-mark rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3">
+          PD
+        </div>
+        <h1 class="h4 fw-bold mb-1">Create an account</h1>
+        <p class="text-muted small mb-0">Register to get started with PeopleDesk.</p>
+      </div>
+
+      <form method="post" novalidate id="registerForm">
+        {% csrf_token %}
+
+        <!-- Non-Field Errors -->
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rounded-3 border-0 bg-danger-subtle text-danger-emphasis small mb-4">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Registration Fields -->
+        {% for field in form %}
+          {% if field.is_hidden %}
+            {{ field }}
+          {% else %}
+            <div class="mb-3" data-field-wrapper data-has-error="{% if field.errors %}true{% else %}false{% endif %}">
+              <label class="form-label form-label-modern" for="{{ field.id_for_label }}">
+                {{ field.label }}
+                {% if field.field.required %}
+                  <span class="text-danger">*</span>
+                {% endif %}
+              </label>
+
+              <div class="field-input-slot">
+                {{ field }}
+              </div>
+
+              {% if field.help_text %}
+                <div class="form-text text-muted small help-text-modern mt-1">
+                  {{ field.help_text|safe }}
+                </div>
+              {% endif %}
+
+              {% for error in field.errors %}
+                <div class="text-danger small fw-medium mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary w-100 py-2 mt-2 rounded-3 fw-medium">
+          Create Account
+        </button>
+      </form>
+
+      <!-- Footer Link -->
+      <div class="border-top mt-4 pt-3 text-center">
+        <p class="text-muted small mb-0">
+          Already have an account?
+          <a href="{% url 'login' %}" class="fw-semibold text-decoration-none">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("#registerForm [data-field-wrapper]").forEach(function (wrapper) {
+      const hasError = wrapper.getAttribute("data-has-error") === "true";
+      const inputs = wrapper.querySelectorAll("input, select, textarea");
+
+      inputs.forEach(function (el) {
+        if (el.type === "checkbox" || el.type === "radio") {
+          el.classList.add("form-check-input");
+        } else if (el.tagName === "SELECT") {
+          el.classList.add("form-select", "rounded-3");
+        } else if (el.type === "password") {
+          // Wrap password fields with a Show/Hide toggle button
+          const group = document.createElement("div");
+          group.className = "input-group";
+          el.parentNode.insertBefore(group, el);
+          el.classList.add("form-control", "rounded-start-3");
+          group.appendChild(el);
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "btn btn-outline-secondary rounded-end-3 px-3 small";
+          toggleBtn.textContent = "Show";
+          toggleBtn.setAttribute("aria-label", "Toggle password visibility");
+          toggleBtn.addEventListener("click", function () {
+            const isHidden = el.getAttribute("type") === "password";
+            el.setAttribute("type", isHidden ? "text" : "password");
+            toggleBtn.textContent = isHidden ? "Hide" : "Show";
+          });
+          group.appendChild(toggleBtn);
+        } else if (el.type !== "hidden") {
+          el.classList.add("form-control", "rounded-3");
+        }
+
+        if (hasError) {
+          el.classList.add("is-invalid");
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

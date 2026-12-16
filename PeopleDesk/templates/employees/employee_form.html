@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .form-container {
+    max-width: 820px;
+  }
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+  }
+  .form-label-modern {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #343a40;
+    margin-bottom: 0.35rem;
+  }
+</style>
+
+<div class="container py-4 form-container">
+  <!-- Top Breadcrumb / Back Link -->
+  <div class="mb-3">
+    <a href="{% url 'employee_list' %}" class="text-decoration-none text-muted small fw-medium">
+      &larr; Back to Employees Directory
+    </a>
+  </div>
+
+  <!-- Main Form Card -->
+  <div class="card card-modern overflow-hidden">
+    <div class="card-body p-4 p-md-5">
+      <!-- Form Header -->
+      <div class="border-bottom pb-3 mb-4">
+        <h1 class="h3 fw-bold mb-1">{{ page_title }}</h1>
+        <p class="text-muted small mb-0">
+          Fill in the employee's personal, contact, and role details below.
+        </p>
+      </div>
+
+      <form method="post" novalidate id="employeeForm">
+        {% csrf_token %}
+
+        <!-- Non-Field Errors -->
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rounded-3 border-0 bg-danger-subtle text-danger-emphasis mb-4">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Form Fields Grid -->
+        <div class="row g-4">
+          {% for field in form %}
+            {% if field.is_hidden %}
+              {{ field }}
+            {% else %}
+              <div class="col-md-6" data-field-wrapper data-has-error="{% if field.errors %}true{% else %}false{% endif %}">
+                <label class="form-label form-label-modern" for="{{ field.id_for_label }}">
+                  {{ field.label }}
+                  {% if field.field.required %}
+                    <span class="text-danger">*</span>
+                  {% endif %}
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+                  <div class="form-text text-muted small mt-1">{{ field.help_text }}</div>
+                {% endif %}
+
+                {% for error in field.errors %}
+                  <div class="text-danger small fw-medium mt-1">{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <!-- Form Footer Actions -->
+        <div class="border-top mt-4 pt-4 d-flex justify-content-end align-items-center gap-2">
+          <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary rounded-3 px-4 fw-medium">
+            Cancel
+          </a>
+          <button type="submit" class="btn btn-primary rounded-3 px-4 fw-medium">
+            Save Employee
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Automatically ensure Bootstrap styling & invalid states on Django form widgets -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("#employeeForm [data-field-wrapper]").forEach(function (wrapper) {
+      const hasError = wrapper.getAttribute("data-has-error") === "true";
+      const inputs = wrapper.querySelectorAll("input, select, textarea");
+
+      inputs.forEach(function (el) {
+        if (el.type === "checkbox" || el.type === "radio") {
+          el.classList.add("form-check-input");
+        } else if (el.tagName === "SELECT") {
+          el.classList.add("form-select", "rounded-3");
+        } else if (el.type !== "hidden") {
+          el.classList.add("form-control", "rounded-3");
+        }
+        if (hasError) {
+          el.classList.add("is-invalid");
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,201 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ employee.name }} | Employee Profile{% endblock %}
+
+{% block content %}
+<style>
+  .profile-avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .detail-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6c757d;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+  .card-modern {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+  }
+  .table-modern th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6c757d;
+    font-weight: 600;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+  }
+</style>
+
+<div class="container py-4">
+  <!-- Header Card -->
+  <div class="card card-modern p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <!-- Initials Avatar -->
+        <div class="profile-avatar rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+          {{ employee.name|slice:":1"|upper }}
+        </div>
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 class="h4 mb-0 fw-bold">{{ employee.name }}</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-medium">
+              {{ employee.department }}
+            </span>
+          </div>
+          <p class="text-muted mb-0 mt-1">{{ employee.designation }}</p>
+        </div>
+      </div>
+      <div>
+        <a class="btn btn-primary px-4 rounded-3 fw-medium" href="{% url 'employee_update' employee.pk %}">
+          Edit Profile
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Details Card -->
+  <div class="card card-modern p-4 mb-4">
+    <h5 class="fw-bold mb-3 pb-2 border-bottom">Employee Details</h5>
+    <div class="row g-4 mt-0">
+      <div class="col-sm-6 col-md-4">
+        <div class="detail-label">Email Address</div>
+        <div class="fw-medium text-break">
+          <a href="mailto:{{ employee.email }}" class="text-decoration-none text-dark">{{ employee.email }}</a>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md-4">
+        <div class="detail-label">Phone Number</div>
+        <div class="fw-medium">{{ employee.phone }}</div>
+      </div>
+      <div class="col-sm-6 col-md-4">
+        <div class="detail-label">Gender</div>
+        <div class="fw-medium">{{ employee.gender }}</div>
+      </div>
+      <div class="col-sm-6 col-md-4">
+        <div class="detail-label">Joining Date</div>
+        <div class="fw-medium">{{ employee.joining_date }}</div>
+      </div>
+      <div class="col-sm-6 col-md-4">
+        <div class="detail-label">Department</div>
+        <div class="fw-medium">{{ employee.department }}</div>
+      </div>
+      <div class="col-sm-6 col-md-4">
+        <div class="detail-label">Designation</div>
+        <div class="fw-medium">{{ employee.designation }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Recent Attendance Card -->
+    <div class="col-lg-6">
+      <div class="card card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Recent Attendance</h5>
+          <a class="btn btn-sm btn-outline-primary rounded-3" href="{% url 'attendance_create' %}">
+            + Mark Attendance
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-modern table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Status</th>
+                <th>In</th>
+                <th>Out</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in attendance_records %}
+              <tr>
+                <td class="fw-medium">{{ item.date }}</td>
+                <td>
+                  {% with status=item.get_status_display|lower %}
+                    <span class="badge rounded-pill 
+                      {% if 'present' in status %}bg-success-subtle text-success-emphasis
+                      {% elif 'absent' in status %}bg-danger-subtle text-danger-emphasis
+                      {% elif 'late' in status or 'half' in status %}bg-warning-subtle text-warning-emphasis
+                      {% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">
+                      {{ item.get_status_display }}
+                    </span>
+                  {% endwith %}
+                </td>
+                <td class="text-muted">{{ item.check_in|default:"—" }}</td>
+                <td class="text-muted">{{ item.check_out|default:"—" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                  No attendance records yet.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leave History Card -->
+    <div class="col-lg-6">
+      <div class="card card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Leave History</h5>
+          <a class="btn btn-sm btn-outline-primary rounded-3" href="{% url 'leave_create' %}">
+            + Apply Leave
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-modern table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for leave in leave_requests %}
+              <tr>
+                <td class="fw-medium">{{ leave.get_leave_type_display }}</td>
+                <td class="text-muted">{{ leave.start_date }}</td>
+                <td class="text-muted">{{ leave.end_date }}</td>
+                <td>
+                  {% with status=leave.get_status_display|lower %}
+                    <span class="badge rounded-pill 
+                      {% if 'approved' in status %}bg-success-subtle text-success-emphasis
+                      {% elif 'rejected' in status or 'declined' in status %}bg-danger-subtle text-danger-emphasis
+                      {% elif 'pending' in status %}bg-warning-subtle text-warning-emphasis
+                      {% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">
+                      {{ leave.get_status_display }}
+                    </span>
+                  {% endwith %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                  No leave requests yet.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

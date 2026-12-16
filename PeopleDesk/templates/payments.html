@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Demo Payments | PeopleDesk{% endblock %}
+
+{% block content %}
+<style>
+  .payment-container {
+    max-width: 560px;
+  }
+  .card-modern {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  }
+  .payment-icon-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    font-size: 1.3rem;
+  }
+  .form-label-modern {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.35rem;
+  }
+  .amount-input {
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .preset-chip {
+    font-size: 0.8rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .outcome-option {
+    cursor: pointer;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    transition: all 0.15s ease;
+    background-color: #ffffff;
+  }
+  .outcome-option:hover {
+    border-color: #cbd5e1;
+    background-color: #f8fafc;
+  }
+  .btn-check:checked + .outcome-success {
+    border-color: #198754;
+    background-color: rgba(25, 135, 84, 0.06);
+  }
+  .btn-check:checked + .outcome-failed {
+    border-color: #dc3545;
+    background-color: rgba(220, 53, 69, 0.06);
+  }
+</style>
+
+<div class="container py-4 payment-container">
+  <!-- Main Payment Card -->
+  <div class="card card-modern overflow-hidden">
+    <div class="card-body p-4 p-md-5">
+      <!-- Header -->
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="payment-icon-badge bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0">
+          <i class="bi bi-credit-card-2-front"></i>
+        </div>
+        <div>
+          <h1 class="h4 fw-bold mb-0">PeopleDesk Demo Payments</h1>
+          <p class="text-muted small mb-0">Simulate a transaction in your local database.</p>
+        </div>
+      </div>
+
+      <!-- Sandbox Notice -->
+      <div class="alert rounded-3 border-0 bg-info-subtle text-info-emphasis small d-flex align-items-start gap-2 mb-4" role="alert">
+        <i class="bi bi-shield-check fs-5 mt-0 flex-shrink-0"></i>
+        <div>
+          <strong>Sandbox Mode:</strong> No real money is charged and no external bank or payment gateway is contacted.
+        </div>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+
+        <!-- Amount Input + Quick Presets -->
+        <div class="mb-4">
+          <label class="form-label form-label-modern" for="amount">
+            Payment Amount <span class="text-danger">*</span>
+          </label>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-light text-muted fw-semibold rounded-start-3">&#8377;</span>
+            <input
+              id="amount"
+              name="amount"
+              class="form-control amount-input rounded-end-3"
+              type="number"
+              min="0.01"
+              max="99999999.99"
+              step="0.01"
+              placeholder="0.00"
+              required
+            >
+          </div>
+
+          <!-- Quick-Fill Preset Chips -->
+          <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+            <span class="text-muted small me-1">Quick fill:</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill preset-chip px-2 py-0" data-preset="500">&#8377;500</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill preset-chip px-2 py-0" data-preset="1000">&#8377;1,000</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill preset-chip px-2 py-0" data-preset="5000">&#8377;5,000</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill preset-chip px-2 py-0" data-preset="25000">&#8377;25,000</button>
+          </div>
+        </div>
+
+        <!-- Demo Result Selector -->
+        <div class="mb-4">
+          <label class="form-label form-label-modern d-block">
+            Demo Result <span class="text-danger">*</span>
+          </label>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="status" id="statusSuccess" value="SUCCESS" checked required>
+              <label class="outcome-option outcome-success w-100 h-100 d-flex flex-column justify-content-center" for="statusSuccess">
+                <span class="fw-semibold text-success small">
+                  <i class="bi bi-check-circle-fill me-1"></i> Success
+                </span>
+                <span class="text-muted" style="font-size: 0.75rem;">Simulate completed</span>
+              </label>
+            </div>
+
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="status" id="statusFailed" value="FAILED" required>
+              <label class="outcome-option outcome-failed w-100 h-100 d-flex flex-column justify-content-center" for="statusFailed">
+                <span class="fw-semibold text-danger small">
+                  <i class="bi bi-x-circle-fill me-1"></i> Failed
+                </span>
+                <span class="text-muted" style="font-size: 0.75rem;">Simulate declined</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-medium">
+          <i class="bi bi-lightning-charge-fill me-1"></i> Pay Now (Demo)
+        </button>
+      </form>
+
+      <!-- Footer Links -->
+      <div class="border-top mt-4 pt-3 d-flex flex-wrap justify-content-between gap-2">
+        <a class="btn btn-sm btn-outline-secondary rounded-3 flex-grow-1 fw-medium" href="{% url 'payment_history' %}">
+          <i class="bi bi-clock-history me-1"></i> Payment History
+        </a>
+        <a class="btn btn-sm btn-outline-secondary rounded-3 flex-grow-1 fw-medium" href="{% url 'payment_reports' %}">
+          <i class="bi bi-file-earmark-bar-graph me-1"></i> Payment Reports
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const amountInput = document.getElementById("amount");
+    document.querySelectorAll("[data-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (amountInput) {
+          amountInput.value = Number(btn.getAttribute("data-preset")).toFixed(2);
+          amountInput.focus();
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}
